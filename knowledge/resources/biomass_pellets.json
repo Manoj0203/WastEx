@@ -1,0 +1,11 @@
+{
+  "resource_id": "R-001",
+  "resource_name": "Biomass Pellets",
+  "est_processing_cost_per_ton": 20.00,
+  "est_market_value_per_ton": 120.00,
+  "environmental_tier": "High",
+  "target_industry_requirements": {
+    "max_moisture_percent": 10,
+    "min_quantity_kg": 500
+  }
+}
