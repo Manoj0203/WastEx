@@ -151,3 +151,5 @@ waste_input,recovered_resource,required_process,reject_criteria,min_qty,unit,tra
 "Sawdust","Particleboard Additive","Resin Mixing -> Heat Pressing","Dirt/sand inclusions >2%",1000,"kg","Dry Bulk",30,150,"Medium"
 "Sawdust","Animal Bedding","Screening -> Sterilization","Toxic glues (e.g. MDF dust); Sharp splinters",200,"kg","Baled",10,50,"Medium"
 "Sawdust","Cement Kiln Fuel","Direct Combustion","Moisture >40%",5000,"kg","Dump Truck",5,30,"Low"
+"Clean PET Plastic","Polyester Textile Fiber","Shredding -> Melting -> Spinning","PVC contamination > 2%",200,"kg","Baled / Standard Truck",80,400,"Medium"
+"Mixed Organic Food Waste","Commercial Compost","Aerobic Windrow Composting","Glass/Metal contamination > 1%",500,"kg","Dump Truck",15,40,"Medium"
