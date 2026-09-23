@@ -148,3 +148,6 @@ waste_input,recovered_resource,required_process,reject_criteria,min_qty,unit,tra
 "Filter Press Cakes","Compost/Soil","Bioremediation","Heavy metals",1000,"MT","Dump Truck",30,50,"Medium"
 "Spent Brewing Yeast","Marmite/Extract","Plasmolysis -> Drying","Spoilage",500,"kg","Refrigerated",80,600,"High"
 "Slaughterhouse Blood","Blood Meal Fertilizer","Coagulation -> Drying","Disease/Pathogens",1000,"L","Tanker",50,300,"Medium"
+"Sawdust","Particleboard Additive","Resin Mixing -> Heat Pressing","Dirt/sand inclusions >2%",1000,"kg","Dry Bulk",30,150,"Medium"
+"Sawdust","Animal Bedding","Screening -> Sterilization","Toxic glues (e.g. MDF dust); Sharp splinters",200,"kg","Baled",10,50,"Medium"
+"Sawdust","Cement Kiln Fuel","Direct Combustion","Moisture >40%",5000,"kg","Dump Truck",5,30,"Low"
