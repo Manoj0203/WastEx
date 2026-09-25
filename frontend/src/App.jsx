@@ -1,0 +1,714 @@
+import { useState } from 'react'
+import './App.css'
+
+// 🤖 MOCK AI ENGINE for Feasibility Dashboard
+function calculateAiAnalysis(data) {
+  const baseScore = Math.floor(Math.random() * 15) + 80; 
+  return {
+    buyerName: "GreenCycle Industries Pvt. Ltd.",
+    industry: "Recycling & Material Recovery",
+    location: data.location || "Chennai, Tamil Nadu",
+    overallScore: baseScore,
+    scores: {
+      profit: Math.floor(Math.random() * 10) + 85, 
+      transport: Math.floor(Math.random() * 20) + 70, 
+      environment: Math.floor(Math.random() * 5) + 90, 
+    },
+    insights: [
+      { title: "High feasibility for recycling", desc: "Low contamination and good moisture level." },
+      { title: "Strong market demand", desc: "Multiple industries are actively buying this waste type." },
+      { title: "Positive environmental impact", desc: `Estimated 2.4 tons of CO2e reduction.` }
+    ]
+  };
+}
+
+function App() {
+  // Navigation & Theme States
+  const [activeView, setActiveView] = useState('login'); 
+  const [theme, setTheme] = useState('light');
+  
+  // User Profile & Settings States
+  const [userName, setUserName] = useState(''); 
+  const [loginInputName, setLoginInputName] = useState(''); 
+  const [userEmail, setUserEmail] = useState('');
+  const [companyUrl, setCompanyUrl] = useState('');
+  
+  // Data States
+  const [formData, setFormData] = useState({
+    wasteType: '', quantity: '', unit: 'kg', moisture: '', contamination: '', location: ''
+  });
+  const [aiResult, setAiResult] = useState(null);
+
+  // 📝 My Submissions State 
+  const [submissions, setSubmissions] = useState([
+    {
+      id: 1, 
+      timestamp: Date.now() - (30 * 60 * 1000), 
+      wasteType: 'Organic Biomass', quantity: '800', unit: 'kg', moisture: '20', contamination: 'Low', location: 'Trichy, Tamil Nadu'
+    },
+    {
+      id: 2, 
+      timestamp: Date.now() - (3 * 60 * 60 * 1000), 
+      wasteType: 'E-Waste', quantity: '150', unit: 'kg', moisture: '0', contamination: 'High', location: 'Chennai, Tamil Nadu'
+    }
+  ]);
+  const [editingId, setEditingId] = useState(null); 
+
+  // 📦 Mock Data for Previously Sold Items
+  const [soldItems] = useState([
+    {
+      id: 101,
+      wasteType: 'Metal Scrap', quantity: '500', unit: 'kg', date: 'Sept 20, 2026',
+      feasibilityData: {
+        wasteType: 'Metal Scrap', quantity: '500', unit: 'kg', moisture: '5', location: 'Coimbatore, Tamil Nadu',
+        buyerName: "SteelWorks Factory", industry: "Metal Recycling", location: "Coimbatore, Tamil Nadu",
+        overallScore: 94, scores: { profit: 92, transport: 88, environment: 95 },
+        insights: [
+          { title: "High value metal", desc: "Premium pricing for sorted scrap." },
+          { title: "Local buyer", desc: "Low transport footprint." },
+          { title: "Emissions saved", desc: "1.2 tons CO2e reduced." }
+        ]
+      }
+    }
+  ]);
+
+  // --- Handlers ---
+  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value })
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (editingId) {
+      setSubmissions(submissions.map(sub => sub.id === editingId ? { ...formData, id: editingId, timestamp: sub.timestamp } : sub));
+      setEditingId(null);
+    } else {
+      const newSubmission = { id: Date.now(), timestamp: Date.now(), ...formData };
+      setSubmissions([newSubmission, ...submissions]);
+    }
+    const analysis = calculateAiAnalysis(formData);
+    setAiResult({ ...formData, ...analysis });
+    setActiveView('dashboard'); 
+  }
+
+  const handleEditSubmission = (sub) => {
+    setFormData({
+      wasteType: sub.wasteType, quantity: sub.quantity, unit: sub.unit, 
+      moisture: sub.moisture, contamination: sub.contamination, location: sub.location
+    });
+    setEditingId(sub.id);
+    setActiveView('submit');
+  }
+
+  const resetForm = () => {
+    setFormData({ wasteType: '', quantity: '', unit: 'kg', moisture: '', contamination: '', location: '' });
+    setEditingId(null);
+  }
+
+  const handleLogin = () => {
+    if (!loginInputName.trim()) {
+      alert("Please enter your name to sign in.");
+      return;
+    }
+    const parsedName = loginInputName.trim();
+    setUserName(parsedName);
+    setUserEmail(`${parsedName.toLowerCase().replace(/\s+/g, '')}@company.com`);
+    setActiveView('dashboard'); 
+  }
+
+  const handleLogout = () => {
+    setUserName('');
+    setLoginInputName('');
+    setActiveView('login');
+  }
+
+  const getInitials = (name) => {
+    if (!name) return 'U';
+    const parts = name.trim().split(' ');
+    if (parts.length > 1) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return name.substring(0, 2).toUpperCase();
+  }
+
+  const getEditStatus = (timestamp) => {
+    const twoHoursInMs = 2 * 60 * 60 * 1000;
+    const timeLeft = (timestamp + twoHoursInMs) - Date.now();
+    if (timeLeft <= 0) return { editable: false, text: 'Locked 🔒' };
+    const minutesLeft = Math.floor(timeLeft / 1000 / 60);
+    if (minutesLeft > 60) return { editable: true, text: `${Math.floor(minutesLeft/60)}h ${minutesLeft%60}m left to edit` };
+    return { editable: true, text: `${minutesLeft}m left to edit` };
+  }
+
+
+  // ==========================================
+  // MAIN RENDER 
+  // ==========================================
+  return (
+    <div className="app-root" data-theme={theme}>
+      
+      {/* 1. LOGIN PAGE */}
+      {activeView === 'login' ? (
+        <div className="login-container">
+          
+          <div className="login-left" style={{ paddingBottom: 0, display: 'flex', flexDirection: 'column' }}>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+              <div className="logo-container" style={{ padding: 0, marginBottom: '60px' }}>
+                🌿 <span>WASTEX</span>
+              </div>
+              <h1>Smarter Waste Management<br/><span>for a Greener Tomorrow</span></h1>
+              <p>WASTEX helps industries track, manage and optimize waste streams — turning waste into value and building a more sustainable future.</p>
+              
+              <div className="login-features">
+                <div className="feature-item">
+                  <div style={{color: 'var(--primary)', fontSize: '24px'}}>⊘</div>
+                  <h4>Track Waste</h4>
+                  <p>Gain real-time visibility across your operations.</p>
+                </div>
+                <div className="feature-item">
+                  <div style={{color: 'var(--primary)', fontSize: '24px'}}>♻️</div>
+                  <h4>Optimize Resources</h4>
+                  <p>Reduce costs and improve efficiency.</p>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ marginTop: 'auto', marginLeft: '-60px', marginRight: '-60px', display: 'flex', alignItems: 'flex-end', pointerEvents: 'none' }}>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 250" style={{ width: '100%', display: 'block' }}>
+                <path d="M 100 100 Q 150 50 200 100 Q 250 50 300 100" fill="none" stroke="var(--primary)" strokeWidth="4" strokeLinecap="round" opacity="0.2"/>
+                <path d="M 500 80 Q 550 30 600 80 Q 650 30 700 80" fill="none" stroke="var(--primary)" strokeWidth="4" strokeLinecap="round" opacity="0.2"/>
+                <path d="M 0 250 L 0 180 Q 200 120 400 180 T 800 150 L 800 250 Z" fill="var(--primary)" opacity="0.1"/>
+                <path d="M 0 250 L 0 200 Q 300 150 500 220 T 800 190 L 800 250 Z" fill="var(--primary)" opacity="0.15"/>
+                <rect x="150" y="120" width="30" height="130" fill="var(--primary)" opacity="0.7"/>
+                <rect x="200" y="80" width="40" height="170" fill="var(--primary)" opacity="0.6"/>
+                <rect x="100" y="160" width="120" height="90" fill="var(--primary)" opacity="0.9"/>
+                <polygon points="100,160 160,110 220,160" fill="var(--primary)"/>
+                <rect x="250" y="140" width="180" height="110" fill="var(--primary)" opacity="0.8"/>
+                <rect x="450" y="170" width="150" height="80" fill="var(--primary)" opacity="0.9"/>
+                <polygon points="450,170 525,120 600,170" fill="var(--primary)"/>
+                <rect x="620" y="150" width="100" height="100" fill="var(--primary)" opacity="0.8"/>
+                <rect x="120" y="180" width="15" height="15" fill="var(--bg-color)" opacity="0.8"/>
+                <rect x="150" y="180" width="15" height="15" fill="var(--bg-color)" opacity="0.8"/>
+                <rect x="180" y="180" width="15" height="15" fill="var(--bg-color)" opacity="0.8"/>
+                <rect x="280" y="160" width="20" height="20" fill="var(--bg-color)" opacity="0.8"/>
+                <rect x="320" y="160" width="20" height="20" fill="var(--bg-color)" opacity="0.8"/>
+                <rect x="360" y="160" width="20" height="20" fill="var(--bg-color)" opacity="0.8"/>
+                <rect x="0" y="240" width="800" height="10" fill="var(--primary)"/>
+              </svg>
+            </div>
+          </div>
+
+          <div className="login-right">
+            <div className="login-form-container">
+              <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+                <h2 style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                  🌿 <span style={{ color: 'var(--primary)', fontWeight: 800 }}>WASTEX</span>
+                </h2>
+              </div>
+              
+              <h2>Welcome back</h2>
+              <p>Sign in to continue to your account</p>
+              
+              <div className="input-group">
+                <label>Full Name</label>
+                <input type="text" placeholder="👤 Enter your name" value={loginInputName} onChange={(e) => setLoginInputName(e.target.value)} />
+              </div>
+              <div className="input-group">
+                <label>Email Address</label>
+                <input type="email" placeholder="✉️ you@company.com" />
+              </div>
+              <div className="input-group">
+                <label>Password</label>
+                <input type="password" placeholder="🔒 Enter your password" />
+              </div>
+              
+              <button className="btn-primary" style={{ marginBottom: '20px' }} onClick={handleLogin}>
+                Sign In ➔
+              </button>
+            </div>
+          </div>
+        </div>
+
+      ) : (
+
+        /* 2. MAIN APP FRAME */
+        <>
+          <div className="sidebar">
+            <div className="logo-container">🌿 <span>WASTEX</span></div>
+            
+            <div className={`nav-item ${activeView === 'dashboard' ? 'active' : ''}`} onClick={() => setActiveView('dashboard')}>
+              🏠 Dashboard
+            </div>
+            <div className={`nav-item ${activeView === 'submit' ? 'active' : ''}`} onClick={() => { setActiveView('submit'); resetForm(); }}>
+              📄 Submit Waste
+            </div>
+            <div className={`nav-item ${activeView === 'submissions' ? 'active' : ''}`} onClick={() => setActiveView('submissions')}>
+              🕒 My Submissions
+            </div>
+            <div className={`nav-item ${activeView === 'sold' ? 'active' : ''}`} onClick={() => setActiveView('sold')}>
+              📦 Sold Items
+            </div>
+            <div className={`nav-item ${activeView === 'settings' ? 'active' : ''}`} onClick={() => setActiveView('settings')}>
+              ⚙️ Settings
+            </div>
+
+            <div style={{ marginTop: 'auto', padding: '20px' }}>
+              <div style={{ background: 'var(--primary-light)', padding: '16px', borderRadius: '12px', textAlign: 'center' }}>
+                <div style={{ fontSize: '24px', marginBottom: '8px' }}>🌿</div>
+                <p style={{ fontSize: '12px', margin: 0, color: 'var(--primary)', fontWeight: 500 }}>Better waste management today, a cleaner tomorrow.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="main-content">
+            <div className="topbar">
+              <button className="theme-toggle-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                {theme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode'}
+              </button>
+
+              {userName ? (
+                <div className="user-profile" onClick={handleLogout} title="Click to Logout" style={{ cursor: 'pointer' }}>
+                  <div className="avatar">{getInitials(userName)}</div>
+                  {userName} <span>⌄</span>
+                </div>
+              ) : (
+                <button className="btn-primary" style={{ width: 'auto', padding: '8px 24px' }} onClick={() => setActiveView('login')}>Login</button>
+              )}
+            </div>
+            
+            {/* --- VIEWS --- */}
+
+            {/* A. DASHBOARD VIEW */}
+            {activeView === 'dashboard' && (
+              <div className="page-container">
+                
+                {/* DEFAULT DASHBOARD (When no waste is submitted yet) */}
+                {!aiResult ? (
+                  <>
+                    <h1>Welcome back, {userName.split(' ')[0]} 👋</h1>
+                    <p className="page-desc">Overview of the WastEx platform and real-time market demand.</p>
+
+                    {/* Stats Row */}
+                    <div style={{ display: 'flex', gap: '20px', marginBottom: '30px' }}>
+                      <div className="card" style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '15px', padding: '20px' }}>
+                        <div style={{ fontSize: '28px', background: 'var(--primary-light)', padding: '12px', borderRadius: '12px' }}>🌍</div>
+                        <div>
+                          <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>CO2 EMISSIONS SAVED</p>
+                          <h2 style={{ margin: '4px 0 0 0' }}>12,450 Tons</h2>
+                        </div>
+                      </div>
+                      <div className="card" style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '15px', padding: '20px' }}>
+                        <div style={{ fontSize: '28px', background: 'var(--primary-light)', padding: '12px', borderRadius: '12px' }}>🤝</div>
+                        <div>
+                          <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>ACTIVE VERIFIED BUYERS</p>
+                          <h2 style={{ margin: '4px 0 0 0' }}>342</h2>
+                        </div>
+                      </div>
+                      <div className="card" style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '15px', padding: '20px' }}>
+                        <div style={{ fontSize: '28px', background: 'var(--primary-light)', padding: '12px', borderRadius: '12px' }}>♻️</div>
+                        <div>
+                          <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>TOTAL WASTE PROCESSED</p>
+                          <h2 style={{ margin: '4px 0 0 0' }}>1.2M kg</h2>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="dashboard-grid">
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
+                        
+                        {/* 📍 NEW: Modern Process Flow Stepper */}
+                        <div className="card" style={{ padding: '30px' }}>
+                          <h3 style={{ margin: '0 0 5px 0' }}>How We Preprocess Your Waste</h3>
+                          <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 40px 0' }}>Our automated lifecycle ensures zero-landfill processing and maximum value extraction.</p>
+                          
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative' }}>
+                            {/* Horizontal Connecting Line */}
+                            <div style={{ position: 'absolute', top: '25px', left: '10%', right: '10%', height: '3px', background: 'var(--primary-light)', zIndex: 0 }}></div>
+                            
+                            {/* Stepper Items */}
+                            {[
+                              { icon: '🏭', label: 'Collection' },
+                              { icon: '🤖', label: 'AI Sort' },
+                              { icon: '💧', label: 'Treatment' },
+                              { icon: '♻️', label: 'Recycle' },
+                              { icon: '📦', label: 'Resource' },
+                            ].map((step, i) => (
+                              <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 1, width: '70px', textAlign: 'center' }}>
+                                <div style={{ 
+                                  width: '52px', height: '52px', borderRadius: '50%', 
+                                  background: 'var(--surface)', 
+                                  display: 'flex', justifyContent: 'center', alignItems: 'center', 
+                                  fontSize: '22px', 
+                                  border: '2px solid var(--primary)',
+                                  marginBottom: '12px',
+                                  boxShadow: '0 4px 10px rgba(0,0,0,0.08)'
+                                }}>
+                                   {step.icon}
+                                </div>
+                                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-main)' }}>{step.label}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Demand Map / Hotspots */}
+                        <div className="card">
+                          <h3 style={{ margin: '0 0 15px 0' }}>📍 Regional Demand Hotspots</h3>
+                          <div style={{ display: 'flex', gap: '20px' }}>
+                            <div style={{ flex: 1, background: 'var(--bg-color)', padding: '15px', borderRadius: '8px' }}>
+                                <h4 style={{ margin: '0 0 5px 0' }}>Tamil Nadu</h4>
+                                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)' }}>High demand for Metal Scrap & E-Waste.</p>
+                            </div>
+                            <div style={{ flex: 1, background: 'var(--bg-color)', padding: '15px', borderRadius: '8px' }}>
+                                <h4 style={{ margin: '0 0 5px 0' }}>Maharashtra</h4>
+                                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)' }}>Top buyers seeking Mixed Plastics.</p>
+                            </div>
+                            <div style={{ flex: 1, background: 'var(--bg-color)', padding: '15px', borderRadius: '8px' }}>
+                                <h4 style={{ margin: '0 0 5px 0' }}>Karnataka</h4>
+                                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)' }}>Urgent demand for Organic Biomass.</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
+                        {/* CTA */}
+                        <div className="card" style={{ background: 'var(--primary-light)', border: '1px solid var(--primary)', textAlign: 'center' }}>
+                          <div style={{ fontSize: '48px', marginBottom: '10px' }}>📄</div>
+                          <h3 style={{ color: 'var(--primary)', margin: '0 0 10px 0' }}>Ready to sell your waste?</h3>
+                          <p style={{ fontSize: '13px', color: 'var(--text-main)', marginBottom: '20px' }}>Submit your industrial waste to instantly find verified buyers and generate an AI feasibility report.</p>
+                          <button className="btn-primary" onClick={() => setActiveView('submit')}>Submit Waste Now ➔</button>
+                        </div>
+
+                        {/* Sponsors */}
+                        <div className="card">
+                          <h3 style={{ margin: '0 0 5px 0' }}>🤝 Sustainability Partners</h3>
+                          <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 15px 0' }}>Supported by leading green initiatives & affiliates.</p>
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                            <div style={{ background: 'var(--bg-color)', padding: '15px', borderRadius: '8px', textAlign: 'center', fontSize: '13px', fontWeight: 'bold', color: 'var(--primary)' }}>🌱 EcoCorp Ltd.</div>
+                            <div style={{ background: 'var(--bg-color)', padding: '15px', borderRadius: '8px', textAlign: 'center', fontSize: '13px', fontWeight: 'bold', color: 'var(--primary)' }}>♻️ GreenCycle</div>
+                            <div style={{ background: 'var(--bg-color)', padding: '15px', borderRadius: '8px', textAlign: 'center', fontSize: '13px', fontWeight: 'bold', color: 'var(--primary)' }}>🌍 EnviroTech</div>
+                            <div style={{ background: 'var(--bg-color)', padding: '15px', borderRadius: '8px', textAlign: 'center', fontSize: '13px', fontWeight: 'bold', color: 'var(--primary)' }}>⚡ SustainaBiz</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+
+                  /* FEASIBILITY DASHBOARD (When waste is submitted/viewed) */
+                  <>
+                    <h1>Feasibility Report for {aiResult.wasteType}</h1>
+                    <p className="page-desc">Here's how your waste can create value.</p>
+                    
+                    <div className="dashboard-grid">
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
+                        <div className="card">
+                          <div className="subtitle" style={{ display: 'inline-block', background: 'var(--primary-light)', padding: '4px 8px', borderRadius: '4px' }}>✨ AI Match Found</div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginTop: '10px' }}>
+                            <div>
+                              <h2 style={{ margin: '0 0 4px 0' }}>Recommended Buyer</h2>
+                              <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>Based on feasibility analysis and industry matching</p>
+                            </div>
+                            <div style={{ textAlign: 'right' }}>
+                              <div style={{ color: 'var(--primary)', fontWeight: 800, fontSize: '24px' }}>{aiResult.overallScore}%</div>
+                              <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>Overall Score</div>
+                            </div>
+                          </div>
+
+                          <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '20px 0' }} />
+
+                          <div className="buyer-card">
+                            <div style={{ width: '60px', height: '60px', background: 'var(--primary-light)', color: 'var(--primary)', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '24px' }}>🏭</div>
+                            <div style={{ flex: 1 }}>
+                              <h3 style={{ margin: '0 0 8px 0' }}>{aiResult.buyerName}</h3>
+                              <p style={{ margin: '0 0 4px 0', fontSize: '13px', color: 'var(--text-muted)' }}>📍 {aiResult.location}</p>
+                              <p style={{ margin: '0 0 4px 0', fontSize: '13px', color: 'var(--text-muted)' }}>♻️ {aiResult.industry}</p>
+                            </div>
+                            <div style={{ flex: 1, paddingLeft: '20px', borderLeft: '1px solid var(--border)' }}>
+                              <h4 style={{ margin: '0 0 10px 0', fontSize: '14px' }}>Why this match?</h4>
+                              <p style={{ margin: '0 0 6px 0', fontSize: '13px', color: 'var(--text-muted)' }}>✔️ High demand for your waste type</p>
+                              <p style={{ margin: '0', fontSize: '13px', color: 'var(--text-muted)' }}>✔️ Efficient logistics</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="card">
+                          <h3 style={{ margin: '0 0 20px 0' }}>Score Breakdown</h3>
+                          <div className="chart-container">
+                            <div className="chart-col"><div className="bar profit" style={{ height: `${aiResult.scores.profit}%` }}>{aiResult.scores.profit}%</div><span>💰 Profit</span></div>
+                            <div className="chart-col"><div className="bar transport" style={{ height: `${aiResult.scores.transport}%` }}>{aiResult.scores.transport}%</div><span>🚚 Transport</span></div>
+                            <div className="chart-col"><div className="bar environment" style={{ height: `${aiResult.scores.environment}%` }}>{aiResult.scores.environment}%</div><span>🌿 Environment</span></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
+                        <div className="card">
+                          <h3 style={{ margin: '0 0 20px 0' }}>Submission Summary</h3>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px' }}>
+                            <div style={{ width: '45%' }}><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>🌿 Waste Type</div><div style={{ fontWeight: 500, fontSize: '14px' }}>{aiResult.wasteType}</div></div>
+                            <div style={{ width: '45%' }}><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>⚖️ Quantity</div><div style={{ fontWeight: 500, fontSize: '14px' }}>{aiResult.quantity} {aiResult.unit}</div></div>
+                          </div>
+                        </div>
+
+                        <div className="card">
+                          <h3 style={{ margin: '0 0 20px 0', display: 'flex', alignItems: 'center', gap: '8px' }}><span style={{color: 'var(--primary)'}}>💡</span> Key Insights</h3>
+                          {aiResult.insights.map((insight, idx) => (
+                            <div key={idx} className="insight-item">
+                              <div className="insight-icon" style={{ width: '30px', height: '30px', fontSize: '14px' }}>{idx === 0 ? '💰' : idx === 1 ? '📈' : '🌿'}</div>
+                              <div className="insight-text"><h4 style={{ fontSize: '13px' }}>{insight.title}</h4><p style={{ fontSize: '12px' }}>{insight.desc}</p></div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* B. FORM VIEW */}
+            {activeView === 'submit' && (
+              <div className="page-container">
+                <div className="subtitle">WASTE SUBMISSION</div>
+                <h1>{editingId ? 'Edit Submission' : 'Submit Waste'}</h1>
+                <p className="page-desc">{editingId ? 'Update your waste details below.' : 'Provide details about your industrial waste. Our system will analyze the best possible processing options.'}</p>
+                
+                <div className="split-layout">
+                  <div className="card form-card">
+                    <form onSubmit={handleSubmit}>
+                      <div className="input-group">
+                        <label>🌿 Waste Type *</label>
+                        <select name="wasteType" value={formData.wasteType} onChange={handleChange} required>
+                          <option value="">Select waste type</option>
+                          <option value="Plastic Waste (Mixed)">Plastic Waste (Mixed)</option>
+                          <option value="Metal Scrap">Metal Scrap</option>
+                          <option value="Organic Biomass">Organic Biomass</option>
+                          <option value="E-Waste">E-Waste</option>
+                        </select>
+                      </div>
+                      
+                      <div style={{ display: 'flex', gap: '20px' }}>
+                        <div className="input-group" style={{ flex: 1 }}>
+                          <label>⚖️ Quantity *</label>
+                          <div style={{ display: 'flex', gap: '10px' }}>
+                            <input type="number" name="quantity" placeholder="Enter quantity" value={formData.quantity} onChange={handleChange} required />
+                            <select name="unit" value={formData.unit} onChange={handleChange} style={{ width: '80px' }}>
+                              <option value="kg">kg</option>
+                              <option value="MT">MT</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div className="input-group" style={{ flex: 1 }}>
+                          <label>💧 Moisture Content *</label>
+                          <input type="number" name="moisture" placeholder="Enter moisture content (%)" value={formData.moisture} onChange={handleChange} required />
+                        </div>
+                      </div>
+
+                      <div className="input-group">
+                        <label>⚠️ Contamination *</label>
+                        <select name="contamination" value={formData.contamination} onChange={handleChange} required>
+                          <option value="">Select contamination level</option>
+                          <option value="Low">Low</option>
+                          <option value="Medium">Medium</option>
+                          <option value="High">High</option>
+                        </select>
+                      </div>
+
+                      <div className="input-group">
+                        <label>📍 Location *</label>
+                        <input type="text" name="location" placeholder="Enter location" value={formData.location} onChange={handleChange} required />
+                      </div>
+
+                      <button type="submit" className="btn-primary">
+                        {editingId ? '💾 Save Changes ➔' : '✨ Analyze Feasibility ➔'}
+                      </button>
+                    </form>
+                  </div>
+
+                  <div className="card info-card">
+                    <h3 style={{ margin: '0 0 20px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span style={{color: 'var(--primary)', fontSize: '24px'}}>🌿</span> Why Submit Waste?
+                    </h3>
+                    <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '30px' }}>Turn your industrial waste into value with sustainable solutions.</p>
+                    
+                    <div className="insight-item">
+                      <div className="insight-icon">⊘</div>
+                      <div className="insight-text">
+                        <h4>Reduce Environmental Impact</h4>
+                        <p>Minimize landfill use and carbon footprint.</p>
+                      </div>
+                    </div>
+                    <div className="insight-item">
+                      <div className="insight-icon">💰</div>
+                      <div className="insight-text">
+                        <h4>Recover Resources</h4>
+                        <p>Unlock value from waste through recycling.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* C. MY SUBMISSIONS VIEW */}
+            {activeView === 'submissions' && (
+              <div className="page-container">
+                <h1>My Submissions</h1>
+                <p className="page-desc">View your submitted waste data. You can edit entries for up to 2 hours after submission.</p>
+                
+                <div style={{ marginTop: '30px' }}>
+                  {submissions.length === 0 ? (
+                    <div className="card"><h3>No submissions found. Submit some waste first!</h3></div>
+                  ) : (
+                    submissions.map(sub => {
+                      const status = getEditStatus(sub.timestamp);
+                      return (
+                        <div key={sub.id} className="sold-item-card" style={{ cursor: 'default' }}>
+                          <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
+                            <div style={{ fontSize: '28px', background: 'var(--bg-color)', padding: '12px', borderRadius: '12px' }}>📄</div>
+                            <div>
+                              <h3 style={{ margin: '0 0 6px 0' }}>{sub.wasteType}</h3>
+                              <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>📍 {sub.location} • 💧 {sub.moisture}% Moisture</p>
+                            </div>
+                          </div>
+                          
+                          <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+                            <div style={{ fontWeight: 700, fontSize: '18px', color: 'var(--text-main)' }}>
+                              {sub.quantity} {sub.unit}
+                            </div>
+                            
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                              <span style={{ fontSize: '12px', color: status.editable ? 'var(--primary)' : 'var(--text-muted)', fontWeight: 600 }}>
+                                {status.text}
+                              </span>
+                              
+                              {status.editable && (
+                                <button 
+                                  className="btn-outline" 
+                                  style={{ padding: '6px 16px', fontSize: '13px', width: 'auto' }}
+                                  onClick={() => handleEditSubmission(sub)}
+                                >
+                                  ✏️ Edit
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* D. SOLD ITEMS VIEW */}
+            {activeView === 'sold' && (
+              <div className="page-container">
+                <h1>Previously Sold Items</h1>
+                <p className="page-desc">Here is your history of sold waste. Click an item to view its original feasibility report.</p>
+                <div style={{ marginTop: '30px' }}>
+                  {soldItems.map(item => (
+                    <div key={item.id} className="sold-item-card" onClick={() => { setAiResult(item.feasibilityData); setActiveView('dashboard'); }}>
+                      <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
+                        <div style={{ fontSize: '32px', background: 'var(--bg-color)', padding: '12px', borderRadius: '12px' }}>📦</div>
+                        <div><h3 style={{ margin: '0 0 6px 0' }}>{item.wasteType}</h3><p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>Sold on: <strong>{item.date}</strong></p></div>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontWeight: 700, fontSize: '18px', color: 'var(--text-main)', marginBottom: '6px' }}>{item.quantity} {item.unit}</div>
+                        <div style={{ fontSize: '13px', color: 'var(--primary)', fontWeight: 600 }}>View Feasibility Report ➔</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 📍 NEW: E. SETTINGS VIEW */}
+            {activeView === 'settings' && (
+              <div className="page-container">
+                <h1>Settings</h1>
+                <p className="page-desc">Manage your account preferences and application settings.</p>
+                
+                <div className="card" style={{ maxWidth: '600px' }}>
+                  <h3 style={{ borderBottom: '1px solid var(--border)', paddingBottom: '10px', marginBottom: '20px' }}>Profile Information</h3>
+                  
+                  <div className="input-group">
+                    <label>Profile Name</label>
+                    <input type="text" value={userName} onChange={(e) => setUserName(e.target.value)} placeholder="Enter your name" />
+                    <p style={{ margin: '5px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>This name will be displayed on your dashboard and topbar.</p>
+                  </div>
+                  
+                  {/* EDITABLE EMAIL */}
+                  <div className="input-group">
+                    <label>Email Address</label>
+                    <input 
+                      type="email" 
+                      value={userEmail} 
+                      onChange={(e) => setUserEmail(e.target.value)} 
+                      placeholder="you@company.com" 
+                    />
+                  </div>
+
+                  {/* COMPANY URL */}
+                  <div className="input-group">
+                    <label>Company Website URL</label>
+                    <input 
+                      type="url" 
+                      value={companyUrl} 
+                      onChange={(e) => setCompanyUrl(e.target.value)} 
+                      placeholder="https://www.yourcompany.com" 
+                    />
+                  </div>
+                  
+                  {/* SECURITY / PASSWORD */}
+                  <h3 style={{ borderBottom: '1px solid var(--border)', paddingBottom: '10px', marginTop: '40px', marginBottom: '20px' }}>Security</h3>
+                  
+                  <div className="input-group">
+                    <label>Password</label>
+                    <div style={{ display: 'flex', gap: '15px' }}>
+                      <input 
+                        type="password" 
+                        value="********" 
+                        readOnly 
+                        style={{ flex: 1, background: 'var(--bg-color)', color: 'var(--text-muted)', cursor: 'not-allowed' }} 
+                      />
+                      <button 
+                        type="button" 
+                        className="btn-outline" 
+                        style={{ width: 'auto', padding: '0 20px' }}
+                        onClick={() => alert("A password reset link has been sent to your email!")}
+                      >
+                        Change Password
+                      </button>
+                    </div>
+                  </div>
+
+                  <h3 style={{ borderBottom: '1px solid var(--border)', paddingBottom: '10px', marginTop: '40px', marginBottom: '20px' }}>App Preferences</h3>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                    <div>
+                      <h4 style={{ margin: 0 }}>Dark Mode</h4>
+                      <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>Switch between light and dark themes.</p>
+                    </div>
+                    <button className="btn-outline" style={{ width: '100px' }} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                      {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+                    </button>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                      <h4 style={{ margin: 0 }}>Email Notifications</h4>
+                      <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>Receive alerts when buyers match your waste.</p>
+                    </div>
+                    <button className="btn-primary" style={{ width: '100px' }}>Enabled</button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+export default App
