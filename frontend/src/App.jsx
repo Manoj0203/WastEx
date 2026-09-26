@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import './App.css'
 
 // 🤖 MOCK AI ENGINE for Feasibility Dashboard
@@ -38,6 +38,8 @@ function App() {
     wasteType: '', quantity: '', unit: 'kg', moisture: '', contamination: '', location: ''
   });
   const [aiResult, setAiResult] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submissionInProgress = useRef(false);
 
   // 📝 My Submissions State 
   const [submissions, setSubmissions] = useState([
@@ -75,8 +77,37 @@ function App() {
   // --- Handlers ---
   const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value })
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submissionInProgress.current) return;
+    submissionInProgress.current = true;
+    setIsSubmitting(true);
+
+    const [districtPart, ...stateParts] = formData.location.split(',').map(part => part.trim());
+    const district = stateParts.length ? districtPart : formData.location;
+    const state = stateParts.length ? stateParts.join(', ') : formData.location;
+    const queryParams = new URLSearchParams({
+      waste_type: formData.wasteType,
+      quantity: formData.quantity,
+      unit: formData.unit,
+      moisture: formData.moisture,
+      contaminants: formData.contamination,
+      state,
+      district
+    });
+
+    try {
+      const response = await fetch(`http://127.0.0.1:8000/seller?${queryParams.toString()}`, {
+        method: 'POST'
+      });
+      console.log(await response.json());
+    } catch (error) {
+      console.error('Failed to submit waste to the backend API:', error);
+    } finally {
+      submissionInProgress.current = false;
+      setIsSubmitting(false);
+    }
+
     if (editingId) {
       setSubmissions(submissions.map(sub => sub.id === editingId ? { ...formData, id: editingId, timestamp: sub.timestamp } : sub));
       setEditingId(null);
@@ -517,7 +548,7 @@ function App() {
                         <input type="text" name="location" placeholder="Enter location" value={formData.location} onChange={handleChange} required />
                       </div>
 
-                      <button type="submit" className="btn-primary">
+                      <button type="submit" className="btn-primary" disabled={isSubmitting}>
                         {editingId ? '💾 Save Changes ➔' : '✨ Analyze Feasibility ➔'}
                       </button>
                     </form>
