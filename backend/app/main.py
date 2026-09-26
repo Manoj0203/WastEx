@@ -1,8 +1,10 @@
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
-from .database import get_db
+from .database import get_db, engine
 from . import models
+
+models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 
@@ -13,12 +15,29 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+import sys
+import os
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../')))
+from ai.ai_search import semantic_search_seller_waste
+
 @app.post("/seller")
 def add_seller(waste_type: str, quantity: float, unit: str, moisture: float, contaminants: str, state: str, district: str, db: Session = Depends(get_db)):
     item = models.SellerInput(waste_type=waste_type, quantity=quantity, unit=unit, moisture=moisture, contaminants=contaminants, state=state, district=district)
     db.add(item)
     db.commit()
-    return {"status": "saved"}
+    matches = semantic_search_seller_waste(waste_type, db)
+    
+    pathways = []
+    for match in matches:
+        pathways.append({
+            "waste_input": match.waste_input,
+            "recovered_resource": match.recovered_resource,
+            "required_process": match.required_process,
+            "est_value_per_ton": match.est_value_per_ton,
+            "env_tier": match.env_tier
+        })
+        
+    return {"status": "saved", "possible_pathways": pathways}
 
 @app.post("/buyer")
 def add_buyer(

@@ -1,6 +1,21 @@
 from sqlalchemy import Column, Integer, Float, String, DateTime
 from sqlalchemy.sql import func
 from .database import Base
+from pgvector.sqlalchemy import Vector
+
+class KnowledgeSeed(Base):
+    __tablename__ = "knowledge_seed"
+    waste_input = Column(String, primary_key=True)
+    recovered_resource = Column(String, primary_key=True)
+    required_process = Column(String, primary_key=True)
+    reject_criteria = Column(String)
+    min_qty = Column(Integer)
+    unit = Column(String)
+    transport_type = Column(String)
+    est_cost_per_ton = Column(Float)
+    est_value_per_ton = Column(Float)
+    env_tier = Column(String)
+    embedding = Column(Vector(384))
 
 class SellerInput(Base):
     __tablename__ = "seller_input"
