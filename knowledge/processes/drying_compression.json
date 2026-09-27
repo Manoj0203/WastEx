@@ -1,0 +1,10 @@
+{
+  "process_id": "P-001",
+  "process_name": "Conditioning, Drying, Compression",
+  "input_waste": "Sawdust",
+  "output_resource": "Biomass Pellets",
+  "reject_criteria": [
+    "moisture > 25%",
+    "contains toxic glues"
+  ]
+}

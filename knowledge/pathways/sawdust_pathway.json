@@ -1,0 +1,8 @@
+{
+  "pathway_id": "PATH-001",
+  "waste_input": "Sawdust",
+  "required_process": "Conditioning, Drying, Compression",
+  "recovered_resource": "Biomass Pellets",
+  "target_industry": "Power & Manufacturing",
+  "environmental_tier": "High"
+}
