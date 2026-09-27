@@ -19,6 +19,7 @@ import sys
 import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../')))
 from ai.ai_search import semantic_search_seller_waste
+from ai.ai_reasoning import generate_reasoning
 
 @app.post("/seller")
 def add_seller(waste_type: str, quantity: float, unit: str, moisture: float, contaminants: str, state: str, district: str, db: Session = Depends(get_db)):
@@ -37,7 +38,9 @@ def add_seller(waste_type: str, quantity: float, unit: str, moisture: float, con
             "env_tier": match.env_tier
         })
         
-    return {"status": "saved", "possible_pathways": pathways}
+    reasoning = generate_reasoning(waste_type, pathways)
+        
+    return {"status": "saved", "possible_pathways": pathways, "reasoning": reasoning}
 
 @app.post("/buyer")
 def add_buyer(
