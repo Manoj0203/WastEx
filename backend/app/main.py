@@ -38,7 +38,17 @@ def add_seller(waste_type: str, quantity: float, unit: str, moisture: float, con
             "env_tier": match.env_tier
         })
         
-    reasoning = generate_reasoning(waste_type, pathways)
+    seller_data = {
+        "waste_type": waste_type,
+        "quantity": quantity,
+        "unit": unit,
+        "moisture": moisture,
+        "contaminants": contaminants,
+        "state": state,
+        "district": district
+    }
+    
+    reasoning = generate_reasoning(seller_data, pathways)
         
     return {"status": "saved", "possible_pathways": pathways, "reasoning": reasoning}
 

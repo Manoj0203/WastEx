@@ -114,7 +114,19 @@ function App() {
       });
       const backendData = await response.json();
       console.log(backendData);
-      setAiResult(prev => ({ ...prev, backendResponse: backendData }));
+
+      let extractedFeasibility = null;
+      if (backendData && backendData.reasoning) {
+        const lines = backendData.reasoning.split('\n');
+        const fLineIndex = lines.findIndex(l => l.toLowerCase().startsWith('feasibility:'));
+        if (fLineIndex !== -1) {
+          extractedFeasibility = lines[fLineIndex].substring(12).trim();
+          lines.splice(fLineIndex, 1);
+          backendData.reasoning = lines.join('\n');
+        }
+      }
+
+      setAiResult(prev => ({ ...prev, backendResponse: backendData, feasibilityText: extractedFeasibility }));
     } catch (error) {
       console.error('Failed to submit waste to the backend API:', error);
       setAiResult(prev => ({ ...prev, backendResponse: "Error connecting to AI Backend: " + error.message }));
@@ -174,41 +186,44 @@ function App() {
   function renderPathwayReasoning(text) {
     if (!text) return null;
     const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        {lines.map((line, idx) => {
-          if (line.toLowerCase().startsWith('note:')) {
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {lines.map((line, idx) => {
+            if (line.toLowerCase().startsWith('note:')) {
+              return (
+                <p key={idx} style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, fontStyle: 'italic', background: 'var(--bg-color)', padding: '10px 14px', borderRadius: '8px', borderLeft: '3px solid var(--border)' }}>
+                  💡 {line.replace(/^note:\s*/i, '')}
+                </p>
+              );
+            }
+            const steps = line.split('->').map(s => s.trim()).filter(Boolean);
+            if (steps.length < 2) {
+              return <p key={idx} style={{ fontSize: '13px', margin: 0 }}>{line}</p>;
+            }
             return (
-              <p key={idx} style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0, fontStyle: 'italic' }}>
-                💡 {line.replace(/^note:\s*/i, '')}
-              </p>
-            );
-          }
-          const steps = line.split('->').map(s => s.trim()).filter(Boolean);
-          if (steps.length < 2) {
-            return <p key={idx} style={{ fontSize: '13px', margin: 0 }}>{line}</p>;
-          }
-          return (
-            <div key={idx} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-              {steps.map((step, i) => (
-                <span key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{
-                    background: i === 0 ? 'var(--primary-light)' : 'var(--bg-color)',
-                    color: i === 0 ? 'var(--primary)' : 'var(--text-main)',
-                    padding: '6px 12px',
-                    borderRadius: '8px',
-                    fontSize: '13px',
-                    fontWeight: i === steps.length - 1 ? 700 : 500,
-                    border: '1px solid var(--border)'
-                  }}>
-                    {step}
+              <div key={idx} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+                {steps.map((step, i) => (
+                  <span key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{
+                      background: i === 0 ? 'var(--primary-light)' : 'var(--bg-color)',
+                      color: i === 0 ? 'var(--primary)' : 'var(--text-main)',
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      fontSize: '13px',
+                      fontWeight: i === steps.length - 1 ? 700 : 500,
+                      border: '1px solid var(--border)'
+                    }}>
+                      {step}
+                    </span>
+                    {i < steps.length - 1 && <span style={{ color: 'var(--primary)' }}>➔</span>}
                   </span>
-                  {i < steps.length - 1 && <span style={{ color: 'var(--primary)' }}>➔</span>}
-                </span>
-              ))}
-            </div>
-          );
-        })}
+                ))}
+              </div>
+            );
+          })}
+        </div>
       </div>
     );
   }
@@ -484,8 +499,8 @@ function App() {
                               <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>Based on feasibility analysis and industry matching</p>
                             </div>
                             <div style={{ textAlign: 'right' }}>
-                              <div style={{ color: 'var(--primary)', fontWeight: 800, fontSize: '24px' }}>{aiResult.overallScore}%</div>
-                              <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>Overall Score</div>
+                              <div style={{ color: 'var(--primary)', fontWeight: 800, fontSize: '24px' }}>{aiResult.feasibilityText || `-%`}</div>
+                              <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>Feasibility Score</div>
                             </div>
                           </div>
 
@@ -537,8 +552,10 @@ function App() {
                         <div className="card">
                           <h3 style={{ margin: '0 0 20px 0' }}>Submission Summary</h3>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px' }}>
-                            <div style={{ width: '45%' }}><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>🌿 Waste Type</div><div style={{ fontWeight: 500, fontSize: '14px' }}>{aiResult.wasteType}</div></div>
-                            <div style={{ width: '45%' }}><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>⚖️ Quantity</div><div style={{ fontWeight: 500, fontSize: '14px' }}>{aiResult.quantity} {aiResult.unit}</div></div>
+                            <div style={{ width: '45%' }}><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>🌿 Waste Type</div><div style={{ fontWeight: 500, fontSize: '14px', color: 'var(--text-main)' }}>{aiResult.wasteType}</div></div>
+                            <div style={{ width: '45%' }}><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>⚖️ Quantity</div><div style={{ fontWeight: 500, fontSize: '14px', color: 'var(--text-main)' }}>{aiResult.quantity} {aiResult.unit}</div></div>
+                            <div style={{ width: '45%' }}><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>💧 Moisture</div><div style={{ fontWeight: 500, fontSize: '14px', color: 'var(--text-main)' }}>{aiResult.moisture}%</div></div>
+                            <div style={{ width: '45%' }}><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>⚠️ Contamination</div><div style={{ fontWeight: 500, fontSize: '14px', color: 'var(--text-main)' }}>{aiResult.contamination}</div></div>
                           </div>
                         </div>
 
