@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 
 // 🤖 MOCK AI ENGINE for Feasibility Dashboard
@@ -42,19 +42,41 @@ function App() {
   const submissionInProgress = useRef(false);
 
   // 📝 My Submissions State 
-  const [submissions, setSubmissions] = useState([
-    {
-      id: 1,
-      timestamp: Date.now() - (30 * 60 * 1000),
-      wasteType: 'Organic Biomass', quantity: '800', unit: 'kg', moisture: '20', contamination: 'Low', location: 'Trichy, Tamil Nadu'
-    },
-    {
-      id: 2,
-      timestamp: Date.now() - (3 * 60 * 60 * 1000),
-      wasteType: 'E-Waste', quantity: '150', unit: 'kg', moisture: '0', contamination: 'High', location: 'Chennai, Tamil Nadu'
-    }
-  ]);
-  const [editingId, setEditingId] = useState(null);
+  const [submissions, setSubmissions] = useState([]);
+  const [editingId, setEditingId] = useState(null); 
+
+  useEffect(() => {
+    if (activeView !== 'submissions') return;
+
+    let isCurrent = true;
+    const fetchSubmissions = async () => {
+      try {
+        const queryParams = new URLSearchParams({ user_name: userName.trim().toLowerCase() });
+        const response = await fetch(`http://127.0.0.1:8000/seller?${queryParams.toString()}`);
+        if (!response.ok) throw new Error('Failed to fetch submissions');
+        const data = await response.json();
+        if (isCurrent) {
+          setSubmissions(Array.isArray(data) ? data.map(submission => ({
+            id: submission.id,
+            timestamp: new Date(submission.created_at).getTime(),
+            wasteType: submission.waste_type,
+            quantity: submission.quantity,
+            unit: submission.unit,
+            moisture: submission.moisture,
+            contamination: submission.contaminants,
+            location: `${submission.district}, ${submission.state}`
+          })) : []);
+        }
+      } catch {
+        if (isCurrent) setSubmissions([]);
+      }
+    };
+
+    fetchSubmissions();
+    return () => {
+      isCurrent = false;
+    };
+  }, [activeView, userName]);
 
   // 📦 Mock Data for Previously Sold Items
   const [soldItems] = useState([
@@ -87,6 +109,7 @@ function App() {
     const district = stateParts.length ? districtPart : formData.location;
     const state = stateParts.length ? stateParts.join(', ') : formData.location;
     const queryParams = new URLSearchParams({
+      user_name: userName.trim().toLowerCase(),
       waste_type: formData.wasteType,
       quantity: formData.quantity,
       unit: formData.unit,
