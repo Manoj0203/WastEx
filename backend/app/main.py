@@ -18,15 +18,22 @@ app.add_middleware(
 import sys
 import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../')))
-from ai.ai_search import semantic_search_seller_waste
 from ai.ai_reasoning import generate_reasoning
 
+try:
+    from ai.ai_search import semantic_search_seller_waste
+except ImportError:
+    semantic_search_seller_waste = None
+
 @app.post("/seller")
-def add_seller(waste_type: str, quantity: float, unit: str, moisture: float, contaminants: str, state: str, district: str, db: Session = Depends(get_db)):
-    item = models.SellerInput(waste_type=waste_type, quantity=quantity, unit=unit, moisture=moisture, contaminants=contaminants, state=state, district=district)
+def add_seller(user_name: str, waste_type: str, quantity: float, unit: str, moisture: float, contaminants: str, state: str, district: str, db: Session = Depends(get_db)):
+    item = models.SellerInput(user_name=user_name.strip().lower(), waste_type=waste_type, quantity=quantity, unit=unit, moisture=moisture, contaminants=contaminants, state=state, district=district)
     db.add(item)
     db.commit()
-    matches = semantic_search_seller_waste(waste_type, db)
+    if semantic_search_seller_waste is not None:
+        matches = semantic_search_seller_waste(waste_type, db)
+    else:
+        matches = []
     
     pathways = []
     for match in matches:
@@ -51,6 +58,29 @@ def add_seller(waste_type: str, quantity: float, unit: str, moisture: float, con
     reasoning = generate_reasoning(seller_data, pathways)
         
     return {"status": "saved", "possible_pathways": pathways, "reasoning": reasoning}
+
+@app.get("/seller")
+def get_seller_submissions(user_name: str, db: Session = Depends(get_db)):
+    items = (
+        db.query(models.SellerInput)
+        .filter(models.SellerInput.user_name == user_name.strip().lower())
+        .order_by(models.SellerInput.created_at.desc())
+        .all()
+    )
+    return [
+        {
+            "id": item.id,
+            "waste_type": item.waste_type,
+            "quantity": item.quantity,
+            "unit": item.unit,
+            "moisture": item.moisture,
+            "contaminants": item.contaminants,
+            "state": item.state,
+            "district": item.district,
+            "created_at": item.created_at.isoformat(),
+        }
+        for item in items
+    ]
 
 @app.post("/buyer")
 def add_buyer(

@@ -20,6 +20,7 @@ class KnowledgeSeed(Base):
 class SellerInput(Base):
     __tablename__ = "seller_input"
     id = Column(Integer, primary_key=True)
+    user_name = Column(String)
     waste_type = Column(String)
     quantity = Column(Float)
     unit = Column(String)
