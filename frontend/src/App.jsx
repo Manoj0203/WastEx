@@ -1,26 +1,56 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
 
-// 🤖 MOCK AI ENGINE for Feasibility Dashboard
-function calculateAiAnalysis(data) {
-  const baseScore = Math.floor(Math.random() * 15) + 80;
+// 🤖 WASTEX Dynamic Matching — extracts real buyer data from Aravint's engine
+function calculateAiAnalysis(data, matchingResult) {
+  // If real matching data is available, use it
+  if (matchingResult && matchingResult.success && matchingResult.top_recommendation) {
+    const top = matchingResult.top_recommendation;
+    const scores = top.scores || {};
+    return {
+      buyerName:    top.company_name    || "Best Match Found",
+      industry:     top.industry        || "Industry",
+      location:     `${top.location_district || ''}, ${top.location_state || ''}`.trim().replace(/^,|,$/g, ''),
+      overallScore: Math.round(top.overall_score || 0),
+      distanceKm:   top.distance_km,
+      netProfit:    top.net_profit_per_ton,
+      transportCost: top.transport_cost_per_ton,
+      scoreLabel:   top.score_label || "",
+      explanation:  top.explanation  || "",
+      scores: {
+        profit:      Math.round(scores.profit      || 0),
+        transport:   Math.round(scores.transport   || 0),
+        environment: Math.round(scores.environment || 0),
+        compatibility: Math.round(scores.compatibility || 0),
+        quantity:    Math.round(scores.quantity    || 0),
+        distance:    Math.round(scores.distance    || 0),
+      },
+      insights: [
+        { title: "Net Profit Estimate",    desc: `₹${Math.round(top.net_profit_per_ton || 0)}/ton after processing & transport.` },
+        { title: "Transport Cost",         desc: `₹${Math.round(top.transport_cost_per_ton || 0)}/ton for ${Math.round(top.distance_km || 0)} km delivery.` },
+        { title: "Environmental Benefit",  desc: top.score_label || "Pathway evaluated by WASTEX scoring engine." }
+      ],
+      rankedList: matchingResult.ranked_list || [],
+      pipelineSummary: matchingResult.pipeline_summary || {},
+    };
+  }
+  // Fallback: show placeholder until backend responds
   return {
-    buyerName: "GreenCycle Industries Pvt. Ltd.",
-    industry: "Recycling & Material Recovery",
-    location: data.location || "Chennai, Tamil Nadu",
-    overallScore: baseScore,
-    scores: {
-      profit: Math.floor(Math.random() * 10) + 85,
-      transport: Math.floor(Math.random() * 20) + 70,
-      environment: Math.floor(Math.random() * 5) + 90,
-    },
+    buyerName: "Analysing...",
+    industry: "Searching database...",
+    location: data.location || "—",
+    overallScore: 0,
+    scores: { profit: 0, transport: 0, environment: 0, compatibility: 0, quantity: 0, distance: 0 },
     insights: [
-      { title: "High feasibility for recycling", desc: "Low contamination and good moisture level." },
-      { title: "Strong market demand", desc: "Multiple industries are actively buying this waste type." },
-      { title: "Positive environmental impact", desc: `Estimated 2.4 tons of CO2e reduction.` }
-    ]
+      { title: "AI Engine Running",       desc: "WASTEX is matching your waste with buyers." },
+      { title: "Distance optimisation",   desc: "Evaluating buyers near your location." },
+      { title: "Eco scoring in progress", desc: "Environmental tiers being assessed." }
+    ],
+    rankedList: [],
+    pipelineSummary: {},
   };
 }
+
 
 function App() {
   // Navigation & Theme States
@@ -39,44 +69,13 @@ function App() {
   });
   const [aiResult, setAiResult] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [openAccordion, setOpenAccordion] = useState(null); // null | 1 | 2 (index in rankedList)
   const submissionInProgress = useRef(false);
+
 
   // 📝 My Submissions State 
   const [submissions, setSubmissions] = useState([]);
-  const [editingId, setEditingId] = useState(null); 
-
-  useEffect(() => {
-    if (activeView !== 'submissions') return;
-
-    let isCurrent = true;
-    const fetchSubmissions = async () => {
-      try {
-        const queryParams = new URLSearchParams({ user_name: userName.trim().toLowerCase() });
-        const response = await fetch(`http://127.0.0.1:8000/seller?${queryParams.toString()}`);
-        if (!response.ok) throw new Error('Failed to fetch submissions');
-        const data = await response.json();
-        if (isCurrent) {
-          setSubmissions(Array.isArray(data) ? data.map(submission => ({
-            id: submission.id,
-            timestamp: new Date(submission.created_at).getTime(),
-            wasteType: submission.waste_type,
-            quantity: submission.quantity,
-            unit: submission.unit,
-            moisture: submission.moisture,
-            contamination: submission.contaminants,
-            location: `${submission.district}, ${submission.state}`
-          })) : []);
-        }
-      } catch {
-        if (isCurrent) setSubmissions([]);
-      }
-    };
-
-    fetchSubmissions();
-    return () => {
-      isCurrent = false;
-    };
-  }, [activeView, userName]);
+  const [editingId, setEditingId] = useState(null);
 
   // 📦 Mock Data for Previously Sold Items
   const [soldItems] = useState([
@@ -127,7 +126,7 @@ function App() {
       setSubmissions([newSubmission, ...submissions]);
     }
 
-    const analysis = calculateAiAnalysis(formData);
+    const analysis = calculateAiAnalysis(formData, null);
     setAiResult({ ...formData, ...analysis, backendResponse: null });
     setActiveView('dashboard');
 
@@ -138,18 +137,15 @@ function App() {
       const backendData = await response.json();
       console.log(backendData);
 
-      let extractedFeasibility = null;
-      if (backendData && backendData.reasoning) {
-        const lines = backendData.reasoning.split('\n');
-        const fLineIndex = lines.findIndex(l => l.toLowerCase().startsWith('feasibility:'));
-        if (fLineIndex !== -1) {
-          extractedFeasibility = lines[fLineIndex].substring(12).trim();
-          lines.splice(fLineIndex, 1);
-          backendData.reasoning = lines.join('\n');
-        }
-      }
+      // Extract real matching results from Aravint's engine
+      const matchingResult = backendData && backendData.matching ? backendData.matching : null;
+      const realAnalysis = calculateAiAnalysis(formData, matchingResult);
 
-      setAiResult(prev => ({ ...prev, backendResponse: backendData, feasibilityText: extractedFeasibility }));
+      setAiResult(prev => ({
+        ...prev,
+        ...realAnalysis,
+        backendResponse: backendData,
+      }));
     } catch (error) {
       console.error('Failed to submit waste to the backend API:', error);
       setAiResult(prev => ({ ...prev, backendResponse: "Error connecting to AI Backend: " + error.message }));
@@ -172,6 +168,40 @@ function App() {
     setFormData({ wasteType: '', quantity: '', unit: 'kg', moisture: '', contamination: '', location: '' });
     setEditingId(null);
   }
+
+
+  useEffect(() => {
+    if (activeView !== 'submissions') return;
+
+    let isCurrent = true;
+    const fetchSubmissions = async () => {
+      try {
+        const queryParams = new URLSearchParams({ user_name: userName.trim().toLowerCase() });
+        const response = await fetch(`http://127.0.0.1:8000/seller?${queryParams.toString()}`);
+        if (!response.ok) throw new Error('Failed to fetch submissions');
+        const data = await response.json();
+        if (isCurrent) {
+          setSubmissions(Array.isArray(data) ? data.map(submission => ({
+            id: submission.id,
+            timestamp: new Date(submission.created_at).getTime(),
+            wasteType: submission.waste_type,
+            quantity: submission.quantity,
+            unit: submission.unit,
+            moisture: submission.moisture,
+            contamination: submission.contaminants,
+            location: `${submission.location_district}, ${submission.location_state}`
+          })) : []);
+        }
+      } catch {
+        if (isCurrent) setSubmissions([]);
+      }
+    };
+
+    fetchSubmissions();
+    return () => {
+      isCurrent = false;
+    };
+  }, [activeView, userName]);
 
   const handleLogin = () => {
     if (!loginInputName.trim()) {
@@ -347,7 +377,7 @@ function App() {
           <div className="sidebar">
             <div className="logo-container">🌿 <span>WASTEX</span></div>
 
-            <div className={`nav-item ${activeView === 'dashboard' ? 'active' : ''}`} onClick={() => { setActiveView('dashboard'); setAiResult(null); }}>
+            <div className={`nav-item ${activeView === 'dashboard' ? 'active' : ''}`} onClick={() => setActiveView('dashboard')}>
               🏠 Dashboard
             </div>
             <div className={`nav-item ${activeView === 'submit' ? 'active' : ''}`} onClick={() => { setActiveView('submit'); resetForm(); }}>
@@ -356,9 +386,7 @@ function App() {
             <div className={`nav-item ${activeView === 'submissions' ? 'active' : ''}`} onClick={() => setActiveView('submissions')}>
               🕒 My Submissions
             </div>
-            {/* <div className={`nav-item ${activeView === 'sold' ? 'active' : ''}`} onClick={() => setActiveView('sold')}>
-              📦 Sold Items
-            </div> */}
+            
             <div className={`nav-item ${activeView === 'settings' ? 'active' : ''}`} onClick={() => setActiveView('settings')}>
               ⚙️ Settings
             </div>
@@ -522,8 +550,8 @@ function App() {
                               <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>Based on feasibility analysis and industry matching</p>
                             </div>
                             <div style={{ textAlign: 'right' }}>
-                              <div style={{ color: 'var(--primary)', fontWeight: 800, fontSize: '24px' }}>{aiResult.feasibilityText || `-%`}</div>
-                              <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>Feasibility Score</div>
+                              <div style={{ color: 'var(--primary)', fontWeight: 800, fontSize: '24px' }}>{aiResult.overallScore > 0 ? `${Math.round(aiResult.overallScore)}%` : '—%'}</div>
+                              <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>Match Score</div>
                             </div>
                           </div>
 
@@ -535,14 +563,172 @@ function App() {
                               <h3 style={{ margin: '0 0 8px 0' }}>{aiResult.buyerName}</h3>
                               <p style={{ margin: '0 0 4px 0', fontSize: '13px', color: 'var(--text-muted)' }}>📍 {aiResult.location}</p>
                               <p style={{ margin: '0 0 4px 0', fontSize: '13px', color: 'var(--text-muted)' }}>♻️ {aiResult.industry}</p>
+                              {aiResult.distanceKm != null && (
+                                <p style={{ margin: '0 0 4px 0', fontSize: '13px', color: 'var(--text-muted)' }}>📏 {Math.round(aiResult.distanceKm)} km away</p>
+                              )}
+                              {aiResult.scoreLabel && (
+                                <span style={{ fontSize: '12px', fontWeight: 700, background: 'var(--primary-light)', color: 'var(--primary)', padding: '3px 8px', borderRadius: '20px' }}>{aiResult.scoreLabel}</span>
+                              )}
                             </div>
                             <div style={{ flex: 1, paddingLeft: '20px', borderLeft: '1px solid var(--border)' }}>
                               <h4 style={{ margin: '0 0 10px 0', fontSize: '14px' }}>Why this match?</h4>
-                              <p style={{ margin: '0 0 6px 0', fontSize: '13px', color: 'var(--text-muted)' }}>✔️ High demand for your waste type</p>
-                              <p style={{ margin: '0', fontSize: '13px', color: 'var(--text-muted)' }}>✔️ Efficient logistics</p>
+                              {aiResult.netProfit != null ? (
+                                <>
+                                  <p style={{ margin: '0 0 6px 0', fontSize: '13px', color: 'var(--text-muted)' }}>✔️ Net profit: ₹{Math.round(aiResult.netProfit)}/ton</p>
+                                  <p style={{ margin: '0 0 6px 0', fontSize: '13px', color: 'var(--text-muted)' }}>✔️ Transport: ₹{Math.round(aiResult.transportCost || 0)}/ton</p>
+                                  {aiResult.explanation && (
+                                    <p style={{ margin: '0', fontSize: '12px', color: 'var(--text-muted)', fontStyle: 'italic' }}>{aiResult.explanation.substring(0, 120)}...</p>
+                                  )}
+                                </>
+                              ) : (
+                                <>
+                                  <p style={{ margin: '0 0 6px 0', fontSize: '13px', color: 'var(--text-muted)' }}>✔️ High demand for your waste type</p>
+                                  <p style={{ margin: '0', fontSize: '13px', color: 'var(--text-muted)' }}>✔️ Efficient logistics</p>
+                                </>
+                              )}
                             </div>
                           </div>
                         </div>
+
+
+                        {/* ── Accordion for #2 and #3 Industries ── */}
+                        {aiResult.rankedList && aiResult.rankedList.length > 1 && (
+                          <div className="card">
+                            <h3 style={{ margin: '0 0 4px 0' }}>Other Good Options</h3>
+                            <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '0 0 16px 0' }}>Alternative buyers ranked by our matching engine</p>
+
+                            {aiResult.rankedList.slice(1, 3).map((buyer, idx) => {
+                              const rank = idx + 2; // 2nd and 3rd
+                              const medal = rank === 2 ? '🥈' : '🥉';
+                              const rankLabel = rank === 2 ? '2nd Best' : '3rd Best';
+                              const isOpen = openAccordion === idx;
+                              const scores = buyer.scores || {};
+
+                              return (
+                                <div key={idx} style={{ border: '1px solid var(--border)', borderRadius: '10px', marginBottom: '10px', overflow: 'hidden' }}>
+
+                                  {/* Collapsed Row — always visible */}
+                                  <div
+                                    onClick={() => setOpenAccordion(isOpen ? null : idx)}
+                                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', cursor: 'pointer', background: isOpen ? 'var(--primary-light)' : 'var(--bg-color)', transition: 'background 0.2s' }}
+                                  >
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                      <span style={{ fontSize: '20px' }}>{medal}</span>
+                                      <div>
+                                        <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-main)' }}>{buyer.company_name}</div>
+                                        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{rankLabel} · {Math.round(buyer.overall_score || 0)}/100 · {Math.round(buyer.distance_km || 0)} km away</div>
+                                      </div>
+                                    </div>
+                                    <span style={{ fontSize: '18px', color: 'var(--primary)', fontWeight: 700, transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>▾</span>
+                                  </div>
+
+                                  {/* Expanded Content */}
+                                  {isOpen && (
+                                    <div style={{ padding: '16px', borderTop: '1px solid var(--border)', background: 'var(--card-bg)' }}>
+
+                                      {/* Key Metrics Row */}
+                                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', marginBottom: '14px' }}>
+                                        <div style={{ textAlign: 'center', padding: '10px', background: 'var(--bg-color)', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                                          <div style={{ fontSize: '18px' }}>💰</div>
+                                          <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--primary)' }}>₹{Math.round(buyer.net_profit_per_ton || 0)}/ton</div>
+                                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Net Profit</div>
+                                        </div>
+                                        <div style={{ textAlign: 'center', padding: '10px', background: 'var(--bg-color)', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                                          <div style={{ fontSize: '18px' }}>🚚</div>
+                                          <div style={{ fontWeight: 700, fontSize: '15px', color: '#3b82f6' }}>₹{Math.round(buyer.transport_cost_per_ton || 0)}/ton</div>
+                                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Transport</div>
+                                        </div>
+                                        <div style={{ textAlign: 'center', padding: '10px', background: 'var(--bg-color)', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                                          <div style={{ fontSize: '18px' }}>📍</div>
+                                          <div style={{ fontWeight: 700, fontSize: '15px', color: '#8b5cf6' }}>{Math.round(buyer.distance_km || 0)} km</div>
+                                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Distance</div>
+                                        </div>
+                                      </div>
+
+                                      {/* Score Label */}
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+                                        <span style={{ fontSize: '12px', fontWeight: 700, background: 'var(--primary-light)', color: 'var(--primary)', padding: '3px 10px', borderRadius: '20px' }}>
+                                          {buyer.score_label || 'Match'}
+                                        </span>
+                                        <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                                          {buyer.industry} · {buyer.location_district}, {buyer.location_state}
+                                        </span>
+                                      </div>
+
+                                      {/* Why ranked here */}
+                                      {buyer.explanation && (
+                                        <p style={{ fontSize: '12px', color: 'var(--text-muted)', fontStyle: 'italic', margin: 0, padding: '10px', background: 'rgba(59,130,246,0.05)', borderRadius: '8px', border: '1px solid rgba(59,130,246,0.15)' }}>
+                                          💡 {buyer.explanation}
+                                        </p>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {/* ── 3×2 Metric Grid for #1 Industry ── */}
+                        {aiResult.overallScore > 0 && (
+                          <div className="card">
+                            <h3 style={{ margin: '0 0 6px 0' }}>Match Score Breakdown</h3>
+                            <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '0 0 18px 0' }}>How your waste scored against the top buyer</p>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', marginBottom: '12px' }}>
+                              {/* Profit */}
+                              <div style={{ background: 'var(--bg-color)', borderRadius: '12px', padding: '8px', textAlign: 'center', border: '1px solid var(--border)' }}>
+                                <div style={{ fontSize: '18px', marginBottom: '4px' }}>💰</div>
+                                <div style={{ fontWeight: 800, fontSize: '16px', color: 'var(--primary)' }}>{aiResult.scores.profit}%</div>
+                                <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginTop: '2px' }}>Profit</div>
+                                <div style={{ fontSize: '12px', color: 'var(--text-main)', marginTop: '4px' }}>₹{Math.round(aiResult.netProfit || 0)}/ton</div>
+                              </div>
+                              {/* Transport */}
+                              <div style={{ background: 'var(--bg-color)', borderRadius: '12px', padding: '8px', textAlign: 'center', border: '1px solid var(--border)' }}>
+                                <div style={{ fontSize: '18px', marginBottom: '4px' }}>🚚</div>
+                                <div style={{ fontWeight: 800, fontSize: '16px', color: '#3b82f6' }}>{aiResult.scores.transport}%</div>
+                                <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginTop: '2px' }}>Transport</div>
+                                <div style={{ fontSize: '12px', color: 'var(--text-main)', marginTop: '4px' }}>₹{Math.round(aiResult.transportCost || 0)}/ton</div>
+                              </div>
+                              {/* Compatibility */}
+                              <div style={{ background: 'var(--bg-color)', borderRadius: '12px', padding: '8px', textAlign: 'center', border: '1px solid var(--border)' }}>
+                                <div style={{ fontSize: '18px', marginBottom: '4px' }}>🔧</div>
+                                <div style={{ fontWeight: 800, fontSize: '16px', color: '#8b5cf6' }}>{aiResult.scores.compatibility || aiResult.scores.environment}%</div>
+                                <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginTop: '2px' }}>Compatibility</div>
+                                <div style={{ fontSize: '12px', color: 'var(--text-main)', marginTop: '4px' }}>Good fit</div>
+                              </div>
+                              {/* Quantity */}
+                              <div style={{ background: 'var(--bg-color)', borderRadius: '12px', padding: '8px', textAlign: 'center', border: '1px solid var(--border)' }}>
+                                <div style={{ fontSize: '18px', marginBottom: '4px' }}>📦</div>
+                                <div style={{ fontWeight: 800, fontSize: '16px', color: 'var(--primary)' }}>{aiResult.scores.quantity || 0}%</div>
+                                <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginTop: '2px' }}>Quantity</div>
+                                <div style={{ fontSize: '12px', color: 'var(--text-main)', marginTop: '4px' }}>Within range</div>
+                              </div>
+                              {/* Distance */}
+                              <div style={{ background: 'var(--bg-color)', borderRadius: '12px', padding: '8px', textAlign: 'center', border: '1px solid var(--border)' }}>
+                                <div style={{ fontSize: '18px', marginBottom: '4px' }}>📍</div>
+                                <div style={{ fontWeight: 800, fontSize: '16px', color: '#8b5cf6' }}>{aiResult.scores.distance || 0}%</div>
+                                <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginTop: '2px' }}>Distance</div>
+                                <div style={{ fontSize: '12px', color: 'var(--text-main)', marginTop: '4px' }}>{Math.round(aiResult.distanceKm || 0)} km away</div>
+                              </div>
+                              {/* Eco */}
+                              <div style={{ background: 'var(--bg-color)', borderRadius: '12px', padding: '8px', textAlign: 'center', border: '1px solid var(--border)' }}>
+                                <div style={{ fontSize: '18px', marginBottom: '4px' }}>🌿</div>
+                                <div style={{ fontWeight: 800, fontSize: '16px', color: '#10b981' }}>{aiResult.scores.environment}%</div>
+                                <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginTop: '2px' }}>Eco Impact</div>
+                                <div style={{ fontSize: '12px', color: 'var(--text-main)', marginTop: '4px' }}>Medium tier</div>
+                              </div>
+                            </div>
+
+                            {/* Overall Score Bar */}
+                            <div style={{ textAlign: 'center', padding: '10px', background: 'var(--primary-light)', borderRadius: '10px' }}>
+                              <span style={{ fontWeight: 800, fontSize: '16px', color: 'var(--primary)' }}>
+                                Overall Match Score: {aiResult.overallScore}/100
+                              </span>
+                              <span style={{ marginLeft: '8px', fontSize: '13px', fontWeight: 600 }}>{aiResult.scoreLabel}</span>
+                            </div>
+                          </div>
+                        )}
 
                         {aiResult.backendResponse && (
                           <div className="card">
@@ -561,14 +747,7 @@ function App() {
                           </div>
                         )}
 
-                        <div className="card">
-                          <h3 style={{ margin: '0 0 20px 0' }}>Score Breakdown</h3>
-                          <div className="chart-container">
-                            <div className="chart-col"><div className="bar profit" style={{ height: `${aiResult.scores.profit}%` }}>{aiResult.scores.profit}%</div><span>💰 Profit</span></div>
-                            <div className="chart-col"><div className="bar transport" style={{ height: `${aiResult.scores.transport}%` }}>{aiResult.scores.transport}%</div><span>🚚 Transport</span></div>
-                            <div className="chart-col"><div className="bar environment" style={{ height: `${aiResult.scores.environment}%` }}>{aiResult.scores.environment}%</div><span>🌿 Environment</span></div>
-                          </div>
-                        </div>
+
                       </div>
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
