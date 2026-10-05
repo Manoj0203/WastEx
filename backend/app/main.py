@@ -19,7 +19,7 @@ import sys
 import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../')))
 from ai.ai_reasoning import generate_reasoning
-from matching import run_matching
+from matching.src.services.match_service import run_matching
 
 try:
     from ai.ai_search import semantic_search_seller_waste

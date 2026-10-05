@@ -2,6 +2,7 @@ fastapi
 uvicorn
 sqlalchemy
 psycopg[binary]
-python-doten
+python-dotenv
 pgvector
 groq
+sentence-transformers
