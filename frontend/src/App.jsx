@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import MatchMap from './MatchMap'
 
 // 🤖 WASTEX Dynamic Matching — extracts real buyer data from Aravint's engine
 function calculateAiAnalysis(data, matchingResult) {
@@ -760,6 +761,15 @@ function App() {
                             <div style={{ width: '45%' }}><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>⚠️ Contamination</div><div style={{ fontWeight: 500, fontSize: '14px', color: 'var(--text-main)' }}>{aiResult.contamination}</div></div>
                           </div>
                         </div>
+
+                        <MatchMap 
+                          sellerLocation={formData.location}
+                          activeBuyerLocation={
+                            openAccordion !== null && aiResult.rankedList && aiResult.rankedList[openAccordion + 1]
+                              ? `${aiResult.rankedList[openAccordion + 1].location_district || ''}, ${aiResult.rankedList[openAccordion + 1].location_state || ''}`.trim().replace(/^,|,$/g, '')
+                              : aiResult.location
+                          }
+                        />
 
                         <div className="card">
                           <h3 style={{ margin: '0 0 20px 0', display: 'flex', alignItems: 'center', gap: '8px' }}><span style={{ color: 'var(--primary)' }}>💡</span> Key Insights</h3>
