@@ -1,0 +1,8 @@
+{
+  "waste_id": "W-001",
+  "waste_type": "Sawdust",
+  "category": "Wood & Forestry",
+  "typical_properties": ["moisture", "wood_type"],
+  "common_contaminants": ["toxic_glues", "metal_shavings"],
+  "standard_unit": "kg"
+}

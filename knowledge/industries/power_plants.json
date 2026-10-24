@@ -1,0 +1,9 @@
+{
+  "industry_id": "IND-001",
+  "industry_type": "Power & Manufacturing",
+  "accepted_resources": ["Biomass Pellets", "Waste Derived Fuel"],
+  "strict_requirements": {
+    "max_moisture_percent": 10,
+    "minimum_delivery_kg": 500
+  }
+}
