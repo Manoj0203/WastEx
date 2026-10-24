@@ -31,13 +31,7 @@ WastEx is an AI-powered platform that connects **industrial waste sellers** with
 ## 📂 Project Structure
 ```
 WastEx/
-├── frontend/                  # React + Vite frontend
-│   ├── src/
-│   │   ├── App.jsx            # Main application component
-│   │   ├── MatchMap.jsx       # Map visualization component
-│   │   ├── App.css            # Styles
-│   │   └── main.jsx           # Entry point
-│   ├── package.json
-│   └── vite.config.js
 │
-├── backend/                   # FastAPI backend
+├── .env.example                        # Example environment variables
+├── .gitignore                          # Root gitignore
+├── docker-compose.yml                  # Docker Compose config
