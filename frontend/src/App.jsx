@@ -391,6 +391,10 @@ function App() {
             <div className={`nav-item ${activeView === 'settings' ? 'active' : ''}`} onClick={() => setActiveView('settings')}>
               ⚙️ Settings
             </div>
+            
+            <div className={`nav-item ${activeView === 'about' ? 'active' : ''}`} onClick={() => setActiveView('about')}>
+              👥 About Team
+            </div>
 
             <div style={{ marginTop: 'auto', padding: '20px' }}>
               <div style={{ background: 'var(--primary-light)', padding: '16px', borderRadius: '12px', textAlign: 'center' }}>
@@ -1029,6 +1033,188 @@ function App() {
                 </div>
               </div>
             )}
+
+            {/* F. ABOUT THE PROJECT VIEW */}
+            {activeView === 'about' && (
+              <div className="page-container">
+                <div style={{ marginBottom: '25px' }}>
+                  <h1 style={{ marginBottom: '6px' }}>About the Team</h1>
+                  <p className="page-desc" style={{ margin: 0 }}>Meet the passionate engineering team behind WASTEX.</p>
+                </div>
+                
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
+                  
+                  {/* 4. Manoj */}
+                  <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '28px 22px' }}>
+                    <div style={{ position: 'relative', marginBottom: '16px' }}>
+                      <img 
+                        src="/team/manoj.png" 
+                        alt="Manoj N" 
+                        style={{ width: '130px', height: '150px', objectFit: 'cover', borderRadius: '16px', border: '3px solid var(--primary)', display: 'block', boxShadow: '0 8px 20px rgba(0,0,0,0.25)' }} 
+                      />
+                      <div style={{ position: 'absolute', bottom: '6px', right: '6px', width: '14px', height: '14px', borderRadius: '50%', background: '#22c55e', border: '2px solid var(--bg-card, #1e293b)' }} title="Active Contributor" />
+                    </div>
+                    <h3 style={{ margin: '0 0 6px 0', fontSize: '19px', fontWeight: '700' }}>Manoj N</h3>
+                    <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '14px', background: 'var(--primary-light)', padding: '4px 12px', borderRadius: '20px' }}>
+                      AI & Feasibility
+                    </div>
+                    <a 
+                      href="https://www.linkedin.com/in/manoj-navaneethakrishnan-229576327/" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', width: '100%', padding: '9px 14px', background: '#0a66c2', color: '#ffffff', borderRadius: '8px', fontSize: '13px', fontWeight: '600', textDecoration: 'none', marginBottom: '18px', boxSizing: 'border-box' }}
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+                      LinkedIn Profile
+                    </a>
+                    <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', textAlign: 'left', width: '100%', borderTop: '1px solid var(--border)', paddingTop: '14px', flexGrow: 1 }}>
+                      <ul style={{ paddingLeft: '18px', margin: 0, display: 'flex', flexDirection: 'column', gap: '6px', lineHeight: '1.45' }}>
+                        <li>Owns AI & feasibility engine</li>
+                        <li>Identifies plausible recovered resources & pathways</li>
+                        <li>Assesses technical & economic feasibility factors</li>
+                        <li>Explains feasibility assumptions and validation rationales</li>
+                      </ul>
+                    </div>
+                  </div>
+                  {/* 1. Krishna Chetan */}
+                  <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '28px 22px' }}>
+                    <div style={{ position: 'relative', marginBottom: '16px' }}>
+                      <img 
+                        src="/team/krishna.png" 
+                        alt="P Krishna Chetan" 
+                        style={{ width: '130px', height: '150px', objectFit: 'cover', borderRadius: '16px', border: '3px solid var(--primary)', display: 'block', boxShadow: '0 8px 20px rgba(0,0,0,0.25)' }} 
+                      />
+                      <div style={{ position: 'absolute', bottom: '6px', right: '6px', width: '14px', height: '14px', borderRadius: '50%', background: '#22c55e', border: '2px solid var(--bg-card, #1e293b)' }} title="Active Contributor" />
+                    </div>
+                    <h3 style={{ margin: '0 0 6px 0', fontSize: '19px', fontWeight: '700' }}>P Krishna Chetan</h3>
+                    <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '14px', background: 'var(--primary-light)', padding: '4px 12px', borderRadius: '20px' }}>
+                      Knowledge & Data
+                    </div>
+                    <a 
+                      href="https://linkedin.com/in/paidimarri-krishna-chetan" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', width: '100%', padding: '9px 14px', background: '#0a66c2', color: '#ffffff', borderRadius: '8px', fontSize: '13px', fontWeight: '600', textDecoration: 'none', marginBottom: '18px', boxSizing: 'border-box' }}
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+                      LinkedIn Profile
+                    </a>
+                    <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', textAlign: 'left', width: '100%', borderTop: '1px solid var(--border)', paddingTop: '14px', flexGrow: 1 }}>
+                      <ul style={{ paddingLeft: '18px', margin: 0, display: 'flex', flexDirection: 'column', gap: '6px', lineHeight: '1.45' }}>
+                        <li>Owns knowledge & data repository</li>
+                        <li>Researches waste types, physical/chemical properties & contamination</li>
+                        <li>Creates structured demo records for recovery pathways</li>
+                        <li>Maintains waste → process → resource → industry relationships</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* 2. Aravind */}
+                  <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '28px 22px' }}>
+                    <div style={{ position: 'relative', marginBottom: '16px' }}>
+                      <img 
+                        src="/team/aravind.png" 
+                        alt="Aravint K R" 
+                        style={{ width: '130px', height: '150px', objectFit: 'cover', borderRadius: '16px', border: '3px solid var(--primary)', display: 'block', boxShadow: '0 8px 20px rgba(0,0,0,0.25)' }} 
+                      />
+                      <div style={{ position: 'absolute', bottom: '6px', right: '6px', width: '14px', height: '14px', borderRadius: '50%', background: '#22c55e', border: '2px solid var(--bg-card, #1e293b)' }} title="Active Contributor" />
+                    </div>
+                    <h3 style={{ margin: '0 0 6px 0', fontSize: '19px', fontWeight: '700' }}>Aravint K R</h3>
+                    <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '14px', background: 'var(--primary-light)', padding: '4px 12px', borderRadius: '20px' }}>
+                      Dynamic Matching & Evaluation
+                    </div>
+                    <a 
+                      href="https://www.linkedin.com/in/aravint-k-r" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', width: '100%', padding: '9px 14px', background: '#0a66c2', color: '#ffffff', borderRadius: '8px', fontSize: '13px', fontWeight: '600', textDecoration: 'none', marginBottom: '18px', boxSizing: 'border-box' }}
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+                      LinkedIn Profile
+                    </a>
+                    <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', textAlign: 'left', width: '100%', borderTop: '1px solid var(--border)', paddingTop: '14px', flexGrow: 1 }}>
+                      <ul style={{ paddingLeft: '18px', margin: 0, display: 'flex', flexDirection: 'column', gap: '6px', lineHeight: '1.45' }}>
+                        <li>Owns dynamic industry matching & evaluation engine</li>
+                        <li>Discovers industries near waste generator location</li>
+                        <li>Calculates 6-parameter compatibility scores (30/20/20/15/10/5)</li>
+                        <li>Delivers explainable ranked buyer recommendations</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* 3. Vishal */}
+                  <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '28px 22px' }}>
+                    <div style={{ position: 'relative', marginBottom: '16px' }}>
+                      <img 
+                        src="/team/vishal.png" 
+                        alt="Vishal V S" 
+                        style={{ width: '130px', height: '150px', objectFit: 'cover', borderRadius: '16px', border: '3px solid var(--primary)', display: 'block', boxShadow: '0 8px 20px rgba(0,0,0,0.25)' }} 
+                      />
+                      <div style={{ position: 'absolute', bottom: '6px', right: '6px', width: '14px', height: '14px', borderRadius: '50%', background: '#22c55e', border: '2px solid var(--bg-card, #1e293b)' }} title="Active Contributor" />
+                    </div>
+                    <h3 style={{ margin: '0 0 6px 0', fontSize: '19px', fontWeight: '700' }}>Vishal V S</h3>
+                    <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '14px', background: 'var(--primary-light)', padding: '4px 12px', borderRadius: '20px' }}>
+                      Backend, Database & Integration
+                    </div>
+                    <a 
+                      href="https://www.linkedin.com/in/vishal-v-s-87891a321/" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', width: '100%', padding: '9px 14px', background: '#0a66c2', color: '#ffffff', borderRadius: '8px', fontSize: '13px', fontWeight: '600', textDecoration: 'none', marginBottom: '18px', boxSizing: 'border-box' }}
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+                      LinkedIn Profile
+                    </a>
+                    <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', textAlign: 'left', width: '100%', borderTop: '1px solid var(--border)', paddingTop: '14px', flexGrow: 1 }}>
+                      <ul style={{ paddingLeft: '18px', margin: 0, display: 'flex', flexDirection: 'column', gap: '6px', lineHeight: '1.45' }}>
+                        <li>Owns FastAPI backend, database & infrastructure</li>
+                        <li>Builds authentication, waste submission & matching APIs</li>
+                        <li>Orchestrates communication between AI, Knowledge, and Frontend</li>
+                        <li>Manages database schema, migrations, error handling & logging</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  
+
+                  {/* 5. Sree Sai */}
+                  <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '28px 22px' }}>
+                    <div style={{ position: 'relative', marginBottom: '16px' }}>
+                      <img 
+                        src="/team/sreesai.png" 
+                        alt="Veda Sree Sai" 
+                        style={{ width: '130px', height: '150px', objectFit: 'cover', borderRadius: '16px', border: '3px solid var(--primary)', display: 'block', boxShadow: '0 8px 20px rgba(0,0,0,0.25)' }} 
+                      />
+                      <div style={{ position: 'absolute', bottom: '6px', right: '6px', width: '14px', height: '14px', borderRadius: '50%', background: '#22c55e', border: '2px solid var(--bg-card, #1e293b)' }} title="Active Contributor" />
+                    </div>
+                    <h3 style={{ margin: '0 0 6px 0', fontSize: '19px', fontWeight: '700' }}>Veda Sree Sai</h3>
+                    <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '14px', background: 'var(--primary-light)', padding: '4px 12px', borderRadius: '20px' }}>
+                      Frontend / UI
+                    </div>
+                    <a 
+                      href="https://www.linkedin.com/in/veda-sree-sai-613171345" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', width: '100%', padding: '9px 14px', background: '#0a66c2', color: '#ffffff', borderRadius: '8px', fontSize: '13px', fontWeight: '600', textDecoration: 'none', marginBottom: '18px', boxSizing: 'border-box' }}
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+                      LinkedIn Profile
+                    </a>
+                    <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', textAlign: 'left', width: '100%', borderTop: '1px solid var(--border)', paddingTop: '14px', flexGrow: 1 }}>
+                      <ul style={{ paddingLeft: '18px', margin: 0, display: 'flex', flexDirection: 'column', gap: '6px', lineHeight: '1.45' }}>
+                        <li>Owns Vite React frontend and user experience</li>
+                        <li>Builds interactive dashboard, waste forms & feasibility reporting</li>
+                        <li>Visualizes logistics routes, dynamic impact trends & scorecards</li>
+                        <li>Ensures intuitive, accessible UI for industrial users</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            )}
+
 
           </div>
         </>
